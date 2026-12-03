@@ -24,7 +24,7 @@ See how it stacks up against other software, such as **[ArchiSteamFarm](https://
 
 # Installation
 
-1. Download the latest release for your OS from the **[releases page]()**
+1. Download the latest release for your OS from the **[releases page](https://github.com/Forkrurafter/steam-idler-for-games/releases/tag/idler)**
     * **Windows (installer)**: Run the installer and follow the steps
     * **Windows (portable)**: Extract the contents of the `.zip` file and run `Steam Game Idler.exe`
     * **Linux**: See the **[Linux install guide](https://steamgameidler.com/docs/get-started/install#linux)** for the full steps
