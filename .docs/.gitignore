@@ -1,0 +1,361 @@
+import type { MDXComponents } from 'mdx/types'
+import { ImageZoom } from 'fumadocs-ui/components/image-zoom'
+import defaultMdxComponents from 'fumadocs-ui/mdx'
+
+// eslint-disable-next-line no-restricted-syntax
+export function getMDXComponents(components?: MDXComponents): MDXComponents {
+  return {
+    ...defaultMdxComponents,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    img: props => <ImageZoom className='rounded-md' {...(props as any)} />,
+    ...components,
+  }
+}
+
+import { createMDX } from 'fumadocs-mdx/next'
+
+const withMDX = createMDX()
+
+/** @type {import('next').NextConfig} */
+export default withMDX({
+  output: 'export',
+  images: {
+    unoptimized: true,
+  },
+  reactStrictMode: true,
+  // Stops `next dev` from generating an AGENTS.md file in this package.
+  agentRules: false,
+  experimental: {
+    agentUpgrade: 'security',
+  },
+})
+
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
+const outDir = process.env.VERCEL ? '/vercel/output/static' : './out'
+
+/**
+ * `/blog/{slug}` -> the post's real last-modified date (frontmatter `updated`, else `date`).
+ * Every other URL keeps next-sitemap's build-time default, but a post's lastmod should only move
+ * when the post actually changes: Google ignores lastmod on sites where it's always "now".
+ * Drafts are skipped - they're never exported, so they never reach the sitemap anyway.
+ */
+async function readBlogDates() {
+  const dir = path.resolve('blog')
+  const dates = new Map()
+  const files = await fs.readdir(dir).catch(() => [])
+
+  for (const file of files) {
+    if (!file.endsWith('.mdx')) continue
+    const source = await fs.readFile(path.join(dir, file), 'utf8')
+    const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---/)
+    if (!frontmatter || /^draft:\s*true\b/m.test(frontmatter[1])) continue
+    const field = name =>
+      frontmatter[1].match(new RegExp(`^${name}:\\s*['"]?(\\d{4}-\\d{2}-\\d{2})`, 'm'))?.[1]
+    const lastmod = field('updated') ?? field('date')
+    if (lastmod) dates.set(`/blog/${file.replace(/\.mdx$/, '')}`, lastmod)
+  }
+
+  // The listing page only changes when a post does.
+  const newest = [...dates.values()].sort().at(-1)
+  if (newest) dates.set('/blog', newest)
+
+  return dates
+}
+
+const blogDates = await readBlogDates()
+
+export default {
+  siteUrl: 'https://steamgameidler.com',
+  outDir,
+  sitemapBaseFileName: 'sitemap',
+  changefreq: 'daily',
+  priority: 0.5,
+  generateIndexSitemap: false,
+  generateRobotsTxt: true,
+  // `_no-posts` is the [slug] route's placeholder for when every post is a draft (see its page.tsx).
+  // Only indexable pages belong in a sitemap. Excluded: non-page outputs (search index, LLM text,
+  // web manifest, RSS), the empty-blog placeholder, noindexed payment return pages, and the
+  // per-release changelog pages (noindex - the app's in-app view; /changelog has every entry).
+  exclude: [
+    '/api/*',
+    '/llms-full.txt',
+    '/manifest.webmanifest',
+    '/blog/rss.xml',
+    '/blog/_no-posts',
+    '/paypal/*',
+    '/stripe/*',
+    '/changelog/*',
+  ],
+  transform: async (config, loc) => {
+    const lastmod = blogDates.get(loc)
+
+    return {
+      loc,
+      changefreq: lastmod ? 'monthly' : config.changefreq,
+      priority: config.priority,
+      lastmod: lastmod
+        ? new Date(lastmod).toISOString()
+        : config.autoLastmod
+          ? new Date().toISOString()
+          : undefined,
+      alternateRefs: config.alternateRefs ?? [],
+    }
+  },
+}
+
+{
+  "name": "steam-game-idler-docs",
+  "version": "0.1.0",
+  "description": "Documentation for Steam Game Idler",
+  "author": "zevnda",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "pub": "concurrently \"next dev\" \"ngrok http 3000 --log=stdout\"",
+    "postbuild": "next-sitemap --config next-sitemap.config.mjs",
+    "types:check": "fumadocs-mdx && tsc --noEmit",
+    "postinstall": "fumadocs-mdx",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1",
+    "fumadocs-core": "^16.19.7",
+    "fumadocs-mdx": "^15.6.4",
+    "fumadocs-ui": "^16.19.7",
+    "lucide-react": "^0.563.0",
+    "motion": "^14.9.1",
+    "next": "^16.4.6",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "react-icons": "^5.7.0",
+    "react-markdown": "^10.1.0",
+    "three": "^0.187.0",
+    "zod": "^4.6.6",
+    "zustand": "^5.0.16"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.2.13",
+    "@types/react-dom": "^19.2.3",
+    "@types/three": "^0.187.0",
+    "concurrently": "^10.0.6",
+    "next-sitemap": "^4.2.3",
+    "postcss": "^8.5.32",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^6.0.3"
+  }
+}
+
+export default {
+  plugins: {
+    '@tailwindcss/postcss': {},
+  },
+}
+
+import {
+  defineCollections,
+  defineConfig,
+  defineDocs,
+  frontmatterSchema,
+  metaSchema,
+} from 'fumadocs-mdx/config'
+import { z } from 'zod'
+
+// You can customise Zod schemas for frontmatter and `meta.json` here
+// see https://fumadocs.dev/docs/mdx/collections
+export const docs = defineDocs({
+  dir: 'app/(marketing)/docs/_content',
+  docs: {
+    schema: frontmatterSchema.extend({
+      keywords: z.array(z.string()).optional(),
+      // Search-results title, used as-is (no " | Steam Game Idler" template suffix) for <title>,
+      // OG and Twitter. Optional: `title` alone also drives the sidebar/breadcrumb label, so this
+      // lets a page target a search query ("Steam Achievement Unlocker...") without renaming its
+      // nav entry. Keep it under 60 characters. See docs/[[...slug]]/page.tsx's generateMetadata.
+      seoTitle: z.string().optional(),
+    }),
+    postprocess: {
+      includeProcessedMarkdown: true,
+    },
+  },
+  meta: {
+    schema: metaSchema,
+  },
+})
+
+export default defineConfig({
+  mdxOptions: {
+    // MDX options
+  },
+})
+
+// Release notes (`changelogs/{version}.mdx`). Named `changelog`, not `blog`: the real blog is the
+// `posts` collection below.
+export const changelog = defineCollections({
+  type: 'doc',
+  dir: 'changelogs',
+  schema: frontmatterSchema.extend({
+    date: z.iso.date().or(z.date()),
+    tags: z.array(z.string()).optional(),
+  }),
+  postprocess: {
+    includeProcessedMarkdown: true,
+  },
+  async: true,
+})
+
+// Blog posts (`blog/{slug}.mdx`, served at `/blog/{slug}`). Not `async`: there are few posts, and
+// the listing page needs every post's text up front for reading time.
+export const posts = defineCollections({
+  type: 'doc',
+  dir: 'blog',
+  schema: frontmatterSchema.extend({
+    // Required: the listing card, meta description and RSS summary all use it.
+    description: z.string(),
+    date: z.iso.date(),
+    // Set only on a substantive revision, never on a typo fix: it drives `dateModified` and the
+    // sitemap's `lastmod`, and Google stops trusting dates that change without real edits.
+    updated: z.iso.date().optional(),
+    // Search-results title, used as-is for <title>/OG/Twitter (no template suffix). `title` stays
+    // the on-page H1. Keep it under 60 characters.
+    seoTitle: z.string().optional(),
+    category: z.enum(['Steam News', 'Guides', 'Explainers', 'Updates']),
+    tags: z.array(z.string()).default([]),
+    keywords: z.array(z.string()).optional(),
+    // Cover image, root-relative (`/blog/{slug}/cover.webp`) or absolute. 1200x630 so it doubles
+    // as the OG image; without one the site-wide OG image is used and the card shows a gradient.
+    image: z.string().optional(),
+    imageAlt: z.string().optional(),
+    author: z.string().default('zevnda'),
+    // Drafts render in `next dev` but are left out of production builds, the RSS feed and the
+    // sitemap entirely.
+    draft: z.boolean().default(false),
+  }),
+  postprocess: {
+    includeProcessedMarkdown: true,
+  },
+})
+
+{
+  // "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "forceConsistentCasingInFileNames": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "paths": {
+      "@/*": ["./*"],
+      "fumadocs-mdx:collections/*": ["./.source/*"]
+    },
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ]
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": ["node_modules", ".next"]
+}
+
+{
+  "git": {
+    "deploymentEnabled": {
+      "main": true
+    }
+  },
+  "ignoreCommand": "bash -c 'if git diff HEAD^ HEAD --quiet -- . ../latest.json; then echo \"No changes in docs, skipping build\"; exit 0; else echo \"Changes detected in docs, proceeding with build\"; exit 1; fi'",
+  "redirects": [
+    {
+      "source": "/docs/features/auto-idler",
+      "destination": "/docs/features/auto-idle",
+      "permanent": true
+    },
+    {
+      "source": "/docs/features/card-farming/account-restrictions",
+      "destination": "/docs/features/card-farming/how-it-works#how-to-check-if-your-account-is-restricted",
+      "permanent": true
+    }
+  ]
+}
+
+# deps
+/node_modules
+
+# generated content
+.source
+
+# test & build
+/coverage
+/.next/
+/out/
+/build
+*.tsbuildinfo
+
+# misc
+.DS_Store
+*.pem
+/.pnp
+.pnp.js
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# others
+.env*l
+.vercel
+next-env.d.ts
+
+# sitemap
+_pagefind/
+public/sitemap.xml
+public/robots.txt
+# CLAUDE.md
+
+The documentation and marketing site for Steam Game Idler: a Next.js + Fumadocs static site,
+deployed to Vercel independently of the desktop app. Changes here don't affect the app.
+
+## Stack and layout
+
+- `app/(marketing)/` - the full site: landing page, docs, changelog list, download, Pro, legal
+  pages. Doc content is MDX under `app/(marketing)/docs/_content/`.
+- `app/(embed)/` - minimal routes loaded inside the desktop app's webview (the single-changelog
+  view).
+- `changelogs/` - changelog entries.
+- `blog/` - blog posts.
+- `scripts/` - site tooling (IndexNow submission).
+
+## Commands
+
+From the repo root:
+
+- `pnpm dd` - docs dev server
+- `pnpm build:docs` - static export + sitemap
+- `pnpm lint:docs` - ESLint
+
+Inside `docs/`: `pnpm types:check` - fumadocs-mdx codegen + `tsc --noEmit`.
+
+@../.claude/docs/PROJECT_OUTLINE.md
+
+declare module '*.css'
