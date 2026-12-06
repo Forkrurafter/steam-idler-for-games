@@ -2,7 +2,7 @@
 
 <h1>Steam Game Idler</h1>
 
-Steam Game Idler (SGI) is a Steam automation tool for farming trading cards, managing achievements, and boosting playtime across all games in your Steam library.
+Steam Game Idler (SGI) is a Steam automation tool for farming trading cards, managing achievements, and boosting playtime across all games in your Steam library
 
 Full **Windows**, **Linux** and **macOS** (Apple Silicon) support. No local Steam client required
 
