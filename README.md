@@ -74,7 +74,7 @@ Refer to the **[documentation](https://steamgameidler.com/docs/)** for a detaile
 * **[Multiple Sign-In Methods](https://steamgameidler.com/docs/get-started/how-to-sign-in)**: Choose exactly how you want to sign in
   * **[Local Steam accounts](https://steamgameidler.com/docs/get-started/how-to-sign-in#local-sign-in)**: Sign in with an account already logged in to your local Steam client, no username/password needed
   * **[QR code scanning](https://steamgameidler.com/docs/get-started/how-to-sign-in#steam-sign-in)**: Scan a QR code with your Steam mobile app, no username/password needed
-  * **[Username and password](https://steamgameidler.com/docs/get-started/how-to-sign-in#steam-sign-in)**: Use your username/password as you would on the Steam client
+  * **[Username and password](https://steamgameidler.com/docs/get-started/how-to-sign-in#steam-sign-in)**: Use your username and password as you would on the Steam client
 * **Public Source Code**: Rest assured that what you're downloading and running is safe
 * **Actively Maintained**: Regular updates with new features and bug fixes
 
