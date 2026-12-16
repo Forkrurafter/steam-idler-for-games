@@ -32,7 +32,7 @@ See how it stacks up against other software, such as **[ArchiSteamFarm](https://
 2. Choose between **Steam Sign-in** or **Local Sign-in** mode
 3. Start idling!
 
-Or if you prefer, you can **build it yourself** on either platform.
+Or if you prefer, you can **build it yourself** on either platform
 
 # Features
 Refer to the **[documentation](https://steamgameidler.com/docs/)** for a detailed guide on all features and settings
