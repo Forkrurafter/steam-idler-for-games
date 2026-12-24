@@ -57,7 +57,7 @@ Refer to the **[documentation](https://steamgameidler.com/docs/)** for a detaile
   * **[Special flags handling](https://steamgameidler.com/docs/features/achievement-manager/special-flags)**: Clearly see which achievements or stats are Protected, IncrementOnly, or Hidden and can't be freely changed
   * **[Bulk management](https://steamgameidler.com/docs/features/achievement-manager#achievements)**: Set a mix of unlocks and locks across multiple achievements then apply them all in one go
 * **[Inventory Manager](https://steamgameidler.com/docs/features/inventory-manager)**: Easily sell your inventory items on the Steam marketplace
-  * **[Sell duplicates](https://steamgameidler.com/docs/features/inventory-manager)**: One click lists every duplicate item in your inventory, leaving one copy behind
+  * **[Sell duplicates](https://steamgameidler.com/docs/features/inventory-manager)**: One click lists every duplicate item in your inventory leaving one copy behind
   * **[Auto-pricing](https://steamgameidler.com/docs/features/inventory-manager/pricing-details)**: Automatically prices items from live highest buy or lowest sell order data, with min/max guardrails
   * **[Bulk-remove listings](https://steamgameidler.com/docs/features/inventory-manager#removing-listings)**: Cancel every active market listing in one go
   * **[Fee-aware pricing](https://steamgameidler.com/docs/features/inventory-manager/marketplace-fees)**: Listing prices automatically account for Steam's marketplace fees
